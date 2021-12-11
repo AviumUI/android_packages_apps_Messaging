@@ -21,8 +21,10 @@ import android.content.Context;
 import android.content.Intent;
 
 import com.android.messaging.datamodel.BugleNotifications;
+import com.android.messaging.datamodel.action.MarkAsReadAction;
 import com.android.messaging.datamodel.action.MarkAsSeenAction;
 import com.android.messaging.ui.UIIntents;
+import com.android.messaging.ui.UIIntentsImpl;
 import com.android.messaging.util.ConversationIdSet;
 import com.android.messaging.util.LogUtil;
 
@@ -36,7 +38,8 @@ public class NotificationReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(final Context context, final Intent intent) {
         LogUtil.v(TAG, "NotificationReceiver.onReceive: intent " + intent);
-        if (intent.getAction().equals(UIIntents.ACTION_RESET_NOTIFICATIONS)) {
+        final String action = intent.getAction();
+        if (UIIntents.ACTION_RESET_NOTIFICATIONS.equals(action)) {
             final String conversationIdSetString =
                     intent.getStringExtra(UIIntents.UI_INTENT_EXTRA_CONVERSATION_ID_SET);
             final int notificationTargets = intent.getIntExtra(
@@ -47,6 +50,16 @@ public class NotificationReceiver extends BroadcastReceiver {
                 for (final String conversationId :
                         ConversationIdSet.createSet(conversationIdSetString)) {
                     MarkAsSeenAction.markAsSeen(conversationId);
+                    BugleNotifications.resetLastMessageDing(conversationId);
+                }
+            }
+        } else if (UIIntentsImpl.ACTION_MARK_AS_READ.equals(action)) {
+            final String conversationIdSetString =
+                    intent.getStringExtra(UIIntents.UI_INTENT_EXTRA_CONVERSATION_ID_SET);
+            if (conversationIdSetString != null) {
+                for (final String conversationId :
+                        ConversationIdSet.createSet(conversationIdSetString)) {
+                    MarkAsReadAction.markAsRead(conversationId);
                     BugleNotifications.resetLastMessageDing(conversationId);
                 }
             }
