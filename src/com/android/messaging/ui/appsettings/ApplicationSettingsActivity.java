@@ -58,9 +58,11 @@ public class ApplicationSettingsActivity extends BugleActionBarActivity {
             getSupportActionBar().setTitle(getString(R.string.settings_activity_title));
         }
 
-        FragmentTransaction ft = getSupportFragmentManager().beginTransaction();
-        ft.replace(android.R.id.content, new ApplicationSettingsFragment());
-        ft.commit();
+        if (savedInstanceState == null) {
+            FragmentTransaction ft = getSupportFragmentManager().beginTransaction();
+            ft.replace(android.R.id.content, new ApplicationSettingsFragment());
+            ft.commit();
+        }
     }
 
     @Override
@@ -76,7 +78,11 @@ public class ApplicationSettingsActivity extends BugleActionBarActivity {
     public boolean onOptionsItemSelected(@NonNull final MenuItem item) {
         int itemId = item.getItemId();
         if (itemId == android.R.id.home) {
-            NavUtils.navigateUpFromSameTask(this);
+            if (getSupportFragmentManager().getBackStackEntryCount() > 0) {
+                getSupportFragmentManager().popBackStack();
+            } else {
+                NavUtils.navigateUpFromSameTask(this);
+            }
             return true;
         } else if (itemId == R.id.action_license) {
             final Intent intent = new Intent(this, LicenseActivity.class);
@@ -134,10 +140,17 @@ public class ApplicationSettingsActivity extends BugleActionBarActivity {
 
         @Override
         public boolean onPreferenceTreeClick(@NonNull Preference preference) {
-            if (preference.getKey().equals(mNotificationsPreferenceKey)) {
+            if (mNotificationsPreferenceKey.equals(preference.getKey())) {
                 Intent intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
                 intent.putExtra(Settings.EXTRA_APP_PACKAGE, getContext().getPackageName());
                 startActivity(intent);
+                return true;
+            } else if ("key_captcha_keywords_screen".equals(preference.getKey())) {
+                getParentFragmentManager().beginTransaction()
+                        .replace(android.R.id.content, new CaptchaKeywordsFragment())
+                        .addToBackStack(null)
+                        .commit();
+                return true;
             }
             return super.onPreferenceTreeClick(preference);
         }
@@ -166,6 +179,19 @@ public class ApplicationSettingsActivity extends BugleActionBarActivity {
         public void onResume() {
             super.onResume();
             updateSmsEnabledPreferences();
+        }
+    }
+
+    public static class CaptchaKeywordsFragment extends PreferenceFragmentCompat {
+        public CaptchaKeywordsFragment() {
+            // Required empty constructor
+        }
+
+        @Override
+        public void onCreatePreferences(@Nullable Bundle savedInstanceState,
+                                        @Nullable String rootKey) {
+            getPreferenceManager().setSharedPreferencesName(BuglePrefs.SHARED_PREFERENCES_NAME);
+            setPreferencesFromResource(R.xml.preferences_captcha_keywords, rootKey);
         }
     }
 }

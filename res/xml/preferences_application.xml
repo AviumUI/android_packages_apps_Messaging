@@ -41,6 +41,18 @@
         android:defaultValue="false"
         android:persistent="true" />
 
+    <SwitchPreferenceCompat
+        android:key="@string/captcha_detector_key"
+        android:title="@string/captcha_enable_title"
+        android:summary="@string/captcha_enable_summary"
+        android:defaultValue="@bool/captcha_detector_default"
+        android:persistent="true" />
+
+    <Preference
+        android:key="key_captcha_keywords_screen"
+        android:dependency="@string/captcha_detector_key"
+        android:title="@string/captcha_keywords_title" />
+
     <PreferenceScreen
             android:key="@string/advanced_pref_key"
             android:title="@string/advanced_settings" />
