@@ -20,11 +20,9 @@ package android.support.v7.mms;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
-import androidx.core.content.IntentCompat;
 import android.content.IntentFilter;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
-import android.os.Build;
 import android.os.SystemClock;
 import android.util.Log;
 
@@ -351,16 +349,7 @@ class MmsNetworkManager {
      * @return The change's network type
      */
     private static int getConnectivityChangeNetworkType(final Intent intent) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
-            return intent.getIntExtra(ConnectivityManager.EXTRA_NETWORK_TYPE, TYPE_NONE);
-        } else {
-            final NetworkInfo info = IntentCompat.getParcelableExtra(intent,
-                    ConnectivityManager.EXTRA_NETWORK_INFO, NetworkInfo.class);
-            if (info != null) {
-                return info.getType();
-            }
-        }
-        return TYPE_NONE;
+        return intent.getIntExtra(ConnectivityManager.EXTRA_NETWORK_TYPE, TYPE_NONE);
     }
 
     private static String getMmsConnectivityResultString(int result) {
