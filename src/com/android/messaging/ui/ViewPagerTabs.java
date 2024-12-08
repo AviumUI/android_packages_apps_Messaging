@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2015 The Android Open Source Project
+ * Copyright (C) 2024 The LineageOS Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -50,7 +51,7 @@ import com.android.messaging.util.OsUtil;
 public class ViewPagerTabs extends HorizontalScrollView implements ViewPager.OnPageChangeListener {
 
     ViewPager mPager;
-    private ViewPagerTabStrip mTabStrip;
+    private final ViewPagerTabStrip mTabStrip;
 
     /**
      * Linearlayout that will contain the TextViews serving as tabs. This is the only child
@@ -61,7 +62,7 @@ public class ViewPagerTabs extends HorizontalScrollView implements ViewPager.OnP
     final int mTextSize;
     final boolean mTextAllCaps;
     int mPrevSelected = -1;
-    int mSidePadding;
+    final int mSidePadding;
 
     private static final int TAB_SIDE_PADDING_IN_DPS = 10;
 
