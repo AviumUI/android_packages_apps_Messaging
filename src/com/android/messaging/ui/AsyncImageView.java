@@ -85,17 +85,7 @@ public class AsyncImageView extends ImageView implements MediaResourceLoadListen
     // setting is null (no placeholder).
     private final Drawable mPlaceholderDrawable;
     protected ImageResource mImageResource;
-    private final Runnable mDisposeRunnable = new Runnable() {
-        @Override
-        public void run() {
-            if (mImageRequestBinding.isBound()) {
-                mDetachedRequestDescriptor = (ImageRequestDescriptor)
-                        mImageRequestBinding.getData().getDescriptor();
-            }
-            unbindView();
-            releaseImageResource();
-        }
-    };
+    private final Runnable mDisposeRunnable;
 
     private AsyncImageViewDelayLoader mDelayLoader;
     private ImageRequestDescriptor mDetachedRequestDescriptor;
@@ -103,6 +93,14 @@ public class AsyncImageView extends ImageView implements MediaResourceLoadListen
     public AsyncImageView(final Context context, final AttributeSet attrs) {
         super(context, attrs);
         mImageRequestBinding = BindingBase.createBinding(this);
+        mDisposeRunnable = () -> {
+            if (mImageRequestBinding.isBound()) {
+                mDetachedRequestDescriptor = (ImageRequestDescriptor)
+                        mImageRequestBinding.getData().getDescriptor();
+            }
+            unbindView();
+            releaseImageResource();
+        };
         final TypedArray attr = context.obtainStyledAttributes(attrs, R.styleable.AsyncImageView,
                 0, 0);
         mFadeIn = attr.getBoolean(R.styleable.AsyncImageView_fadeIn, true);
