@@ -48,6 +48,8 @@ class CameraMediaChooser extends MediaChooser {
     private View mMissingPermissionView;
     private final ActivityResultLauncher<Uri> mPictureLauncher;
     private final ActivityResultLauncher<Uri> mVideoLauncher;
+    private final ActivityResultLauncher<String> mRequestCameraPermissionLauncher;
+    private final ActivityResultLauncher<String> mRequestAudioPermissionLauncher;
     private final DocumentImagePicker mDocumentImagePicker;
     private Uri mOutputUri;
 
@@ -81,6 +83,16 @@ class CameraMediaChooser extends MediaChooser {
                                         mOutputUri, MessagingContentProvider.UNSPECIFIED_SIZE,
                                         MessagingContentProvider.UNSPECIFIED_SIZE),
                                 true /* dismissMediaPicker */);
+                    }
+                });
+        mRequestCameraPermissionLauncher = mediaPicker.registerForActivityResult(
+                new ActivityResultContracts.RequestPermission(),
+                this::updateForPermissionState);
+        mRequestAudioPermissionLauncher = mediaPicker.registerForActivityResult(
+                new ActivityResultContracts.RequestPermission(), granted -> {
+                    if (granted) {
+                        mOutputUri = MediaScratchFileProvider.buildMediaScratchSpaceUri(null);
+                        mVideoLauncher.launch(mOutputUri);
                     }
                 });
     }
@@ -152,22 +164,11 @@ class CameraMediaChooser extends MediaChooser {
     }
 
     private void requestCameraPermission() {
-        mMediaPicker.requestPermissions(new String[] { Manifest.permission.CAMERA },
-                MediaPicker.CAMERA_PERMISSION_REQUEST_CODE);
+        mRequestCameraPermissionLauncher.launch(Manifest.permission.CAMERA);
     }
 
     private void requestRecordAudioPermission() {
-        mMediaPicker.requestPermissions(new String[] { Manifest.permission.RECORD_AUDIO },
-                MediaPicker.RECORD_AUDIO_PERMISSION_REQUEST_CODE);
-    }
-
-    @Override
-    protected void onRequestPermissionsResult(
-            final int requestCode, final String[] permissions, final int[] grantResults) {
-        if (requestCode == MediaPicker.CAMERA_PERMISSION_REQUEST_CODE) {
-            final boolean permissionGranted = grantResults[0] == PackageManager.PERMISSION_GRANTED;
-            updateForPermissionState(permissionGranted);
-        }
+        mRequestAudioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO);
     }
 
     private void updateForPermissionState(final boolean granted) {
