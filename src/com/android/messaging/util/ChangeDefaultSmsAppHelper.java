@@ -22,7 +22,7 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.view.View;
 
-import androidx.fragment.app.Fragment;
+import androidx.activity.result.ActivityResultLauncher;
 
 import com.android.messaging.R;
 import com.android.messaging.ui.SnackBar;
@@ -47,12 +47,12 @@ public class ChangeDefaultSmsAppHelper {
      * @param composeView - compose view that may have the keyboard opened and focused
      * @param rootView - if non-null, use this to attach a snackBar
      * @param activity - calling activity
-     * @param fragment - calling fragment, may be null if called directly from an activity
+     * @param launcher - ActivityResultLauncher used to launch the default SMS app picker
      */
     public void warnOfMissingActionConditions(final boolean sending,
             final Runnable runAfterMadeDefault,
             final View composeView, final View rootView,
-            final Activity activity, final Fragment fragment) {
+            final Activity activity, final ActivityResultLauncher<Intent> launcher) {
         final PhoneUtils phoneUtils = PhoneUtils.getDefault();
         final boolean isSmsCapable = phoneUtils.isSmsCapable();
         final boolean hasPreferredSmsSim = phoneUtils.getHasPreferredSmsSim();
@@ -68,7 +68,7 @@ public class ChangeDefaultSmsAppHelper {
 
         // Is the default sms app?
         } else if (!isDefaultSmsApp) {
-            mChangeSmsAppSettingRunnable = new ChangeSmsAppSettingRunnable(activity);
+            mChangeSmsAppSettingRunnable = new ChangeSmsAppSettingRunnable(activity, launcher);
             promptToChangeDefaultSmsApp(sending, runAfterMadeDefault,
                     composeView, rootView, activity);
         }
@@ -106,22 +106,31 @@ public class ChangeDefaultSmsAppHelper {
 
     private static class ChangeSmsAppSettingRunnable implements Runnable {
         private final Activity mActivity;
+        private final ActivityResultLauncher<Intent> mLauncher;
 
-        public ChangeSmsAppSettingRunnable(final Activity activity) {
+        public ChangeSmsAppSettingRunnable(final Activity activity,
+                final ActivityResultLauncher<Intent> launcher) {
             mActivity = activity;
+            mLauncher = launcher;
         }
 
         @Override
         public void run() {
             try {
                 final Intent intent = UIIntents.get().getChangeDefaultSmsAppIntent(mActivity);
-                mActivity.startActivityForResult(intent, REQUEST_SET_DEFAULT_SMS_APP);
+                mLauncher.launch(intent);
             } catch (final ActivityNotFoundException ex) {
                 // We shouldn't get here, but the monkey on JB MR0 can trigger it.
                 LogUtil.w(LogUtil.BUGLE_TAG, "Couldn't find activity:", ex);
                 UiUtils.showToastAtBottom(R.string.activity_not_found_message);
             }
         }
+    }
+
+    public void handleChangeDefaultSmsResult(
+            final int resultCode,
+            final Runnable runAfterMadeDefault) {
+        handleChangeDefaultSmsResult(REQUEST_SET_DEFAULT_SMS_APP, resultCode, runAfterMadeDefault);
     }
 
     public void handleChangeDefaultSmsResult(
