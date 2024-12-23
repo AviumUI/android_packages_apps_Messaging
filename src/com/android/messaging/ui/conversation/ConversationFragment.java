@@ -153,6 +153,17 @@ public class ConversationFragment extends Fragment implements ConversationDataLi
     private View mConversationComposeDivider;
     private ChangeDefaultSmsAppHelper mChangeDefaultSmsAppHelper;
 
+    private final ActivityResultLauncher<Intent> mChangeDefaultSmsAppLauncher =
+            registerForActivityResult(
+                    new ActivityResultContracts.StartActivityForResult(),
+                    result -> {
+                        if (mChangeDefaultSmsAppHelper == null) {
+                            mChangeDefaultSmsAppHelper = new ChangeDefaultSmsAppHelper();
+                        }
+                        mChangeDefaultSmsAppHelper.handleChangeDefaultSmsResult(
+                                result.getResultCode(), null);
+                    });
+
     private String mConversationId;
     // If the fragment receives a draft as part of the invocation this is set
     private MessageData mIncomingDraft;
@@ -1082,7 +1093,7 @@ public class ConversationFragment extends Fragment implements ConversationDataLi
         mChangeDefaultSmsAppHelper.warnOfMissingActionConditions(sending,
                 commandToRunAfterActionConditionResolved, mComposeMessageView,
                 getView().getRootView(),
-                getActivity(), this);
+                getActivity(), mChangeDefaultSmsAppLauncher);
     }
 
     private boolean ensureKnownRecipients() {
@@ -1198,14 +1209,6 @@ public class ConversationFragment extends Fragment implements ConversationDataLi
                 .newInstance(getConversationSelfSubId());
         dialog.setTargetFragment(this, 0/*requestCode*/);
         dialog.show(ft, null/*tag*/);
-    }
-
-    @Override
-    public void onActivityResult(final int requestCode, final int resultCode, final Intent data) {
-        if (mChangeDefaultSmsAppHelper == null) {
-            mChangeDefaultSmsAppHelper = new ChangeDefaultSmsAppHelper();
-        }
-        mChangeDefaultSmsAppHelper.handleChangeDefaultSmsResult(requestCode, resultCode, null);
     }
 
     public boolean hasMessages() {
