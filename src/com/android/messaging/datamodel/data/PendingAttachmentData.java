@@ -17,6 +17,8 @@
 package com.android.messaging.datamodel.data;
 
 import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.Parcel;
 import android.os.Parcelable;
 import androidx.annotation.NonNull;
@@ -24,8 +26,11 @@ import androidx.annotation.NonNull;
 import com.android.messaging.util.Assert;
 import com.android.messaging.util.ContentType;
 import com.android.messaging.util.LogUtil;
-import com.android.messaging.util.SafeAsyncTask;
 import com.android.messaging.util.UriUtil;
+
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 /**
  * Represents a "pending" message part that acts as a placeholder for the actual attachment being
@@ -46,6 +51,9 @@ public class PendingAttachmentData extends MessagePartData {
     public static final int STATE_FAILED = 3;
 
     private static final int LOAD_MEDIA_TIME_LIMIT_MILLIS = 60 * 1000;  // 60s
+
+    private static final ExecutorService sLoadAttachmentExecutor =
+            Executors.newCachedThreadPool();
 
     /** The current state of the pending attachment. Refer to the STATE_* states above */
     private int mCurrentState;
@@ -98,37 +106,45 @@ public class PendingAttachmentData extends MessagePartData {
         }
         mCurrentState = STATE_LOADING;
 
-        // Kick off a SafeAsyncTask to load the content of the media and persist it locally.
+        // Kick off loading the content of the media and persist it locally.
         // Note: we need to persist the media locally even if it's not remote, because we
         // want to be able to resend the media in case the message failed to send.
-        new SafeAsyncTask<Void, Void, MessagePartData>(LOAD_MEDIA_TIME_LIMIT_MILLIS,
-                true /* cancelExecutionOnTimeout */) {
-            @Override
-            protected MessagePartData doInBackgroundTimed(final Void... params) {
-                final Uri contentUri = getContentUri();
-                final Uri persistedUri = UriUtil.persistContentToScratchSpace(contentUri);
-                if (persistedUri != null) {
-                    return MessagePartData.createMediaMessagePart(
-                            getText(),
-                            getContentType(),
-                            persistedUri,
-                            getWidth(),
-                            getHeight());
+        final Handler handler = new Handler(Looper.getMainLooper());
+        final Future<?>[] futureHolder = new Future<?>[1];
+        final Runnable timeoutRunnable = () -> {
+            if (mCurrentState == STATE_LOADING) {
+                if (futureHolder[0] != null && !futureHolder[0].isDone()) {
+                    futureHolder[0].cancel(true);
                 }
-                return null;
-            }
-
-            @Override
-            protected void onCancelled() {
                 LogUtil.w(LogUtil.BUGLE_TAG, "Timeout while retrieving media");
                 mCurrentState = STATE_FAILED;
                 if (draftMessageData.isBound(bindingId)) {
                     draftMessageData.removePendingAttachment(PendingAttachmentData.this);
                 }
             }
+        };
+        futureHolder[0] = sLoadAttachmentExecutor.submit(() -> {
+            MessagePartData data = null;
+            final Uri contentUri = getContentUri();
+            final Uri persistedUri = UriUtil.persistContentToScratchSpace(contentUri);
+            if (persistedUri != null) {
+                data = MessagePartData.createMediaMessagePart(
+                        getText(),
+                        getContentType(),
+                        persistedUri,
+                        getWidth(),
+                        getHeight());
+            }
 
-            @Override
-            protected void onPostExecute(final MessagePartData attachment) {
+            final MessagePartData attachment = data;
+            handler.post(() -> {
+                handler.removeCallbacks(timeoutRunnable);
+                if (mCurrentState != STATE_LOADING) {
+                    if (attachment != null) {
+                        attachment.destroyAsync();
+                    }
+                    return;
+                }
                 if (attachment != null) {
                     mCurrentState = STATE_LOADED;
                     if (draftMessageData.isBound(bindingId)) {
@@ -147,8 +163,9 @@ public class PendingAttachmentData extends MessagePartData {
                         draftMessageData.removePendingAttachment(PendingAttachmentData.this);
                     }
                 }
-            }
-        }.executeOnThreadPool();
+            });
+        });
+        handler.postDelayed(timeoutRunnable, LOAD_MEDIA_TIME_LIMIT_MILLIS);
     }
 
     protected PendingAttachmentData(final Parcel in) {
