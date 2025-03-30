@@ -258,28 +258,30 @@ public class UriUtil {
 
     /**
      * Persist a piece of content from the given sourceUri, byte by byte to the
-     * specified output directory.
-     * @return the output Uri if the operation succeeded, or null if failed.
+     * specified targetUri.
+     * @return true if the content was successfully persisted, false otherwise.
      */
     @DoesNotRunOnMainThread
-    public static Uri persistContent(
-            final Uri sourceUri, final File outputDir, final String contentType) {
+    public static boolean persistContent(
+            final Context context, final Uri sourceUri, final Uri targetUri) {
+        if (sourceUri == null || targetUri == null) {
+            return false;
+        }
         InputStream inputStream = null;
-        final Context context = Factory.get().getApplicationContext();
         try {
             if (UriUtil.isLocalResourceUri(sourceUri)) {
                 inputStream = context.getContentResolver().openInputStream(sourceUri);
             } else {
                 // The content is remote. Download it.
                 inputStream = getInputStreamFromRemoteUri(sourceUri);
-                if (inputStream == null) {
-                    return null;
-                }
             }
-            return persistContent(inputStream, outputDir, contentType);
+            if (inputStream == null) {
+                return false;
+            }
+            return copyContent(context, inputStream, targetUri) != null;
         } catch (final Exception ex) {
             LogUtil.e(LogUtil.BUGLE_TAG, "Error while retrieving media ", ex);
-            return null;
+            return false;
         } finally {
             if (inputStream != null) {
                 try {
