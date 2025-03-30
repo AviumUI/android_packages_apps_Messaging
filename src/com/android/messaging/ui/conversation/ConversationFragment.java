@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2015 The Android Open Source Project
- * Copyright (C) 2024 The LineageOS Project
+ * Copyright (C) 2024-2025 The LineageOS Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,10 +18,11 @@
 package com.android.messaging.ui.conversation;
 
 import android.app.Activity;
-import android.app.DownloadManager;
 import android.content.BroadcastReceiver;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -36,6 +37,7 @@ import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Parcelable;
+import android.provider.MediaStore;
 import android.support.v7.mms.pdu.ContentType;
 import android.telephony.PhoneNumberUtils;
 import android.text.TextUtils;
@@ -1306,17 +1308,39 @@ public class ConversationFragment extends Fragment implements ConversationDataLi
         }
 
         protected void onExecute() {
-            final File appDir = new File(Environment.getExternalStoragePublicDirectory(
-                    Environment.DIRECTORY_PICTURES),
-                    mContext.getResources().getString(R.string.app_name));
-            final File downloadDir = Environment.getExternalStoragePublicDirectory(
-                    Environment.DIRECTORY_DOWNLOADS);
+            final String appName = mContext.getResources().getString(R.string.app_name);
+            final String picturesDir = Environment.DIRECTORY_PICTURES + File.separator + appName;
+            final String moviesDir = Environment.DIRECTORY_MOVIES + File.separator + appName;
+            final String downloadDir = Environment.DIRECTORY_DOWNLOADS;
+            final ContentResolver resolver = mContext.getContentResolver();
             for (final AttachmentToSave attachment : mAttachmentsToSave) {
-                final boolean isImageOrVideo = ContentType.isImageType(attachment.contentType)
-                        || ContentType.isVideoType(attachment.contentType);
-                attachment.persistedUri = UriUtil.persistContent(attachment.uri,
-                        isImageOrVideo ? appDir : downloadDir, attachment.contentType);
-           }
+                final boolean isImage = ContentType.isImageType(attachment.contentType);
+                final boolean isVideo = ContentType.isVideoType(attachment.contentType);
+                final Uri collectionUri;
+                final String relativePath;
+                if (isImage) {
+                    collectionUri = MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+                    relativePath = picturesDir;
+                } else if (isVideo) {
+                    collectionUri = MediaStore.Video.Media.EXTERNAL_CONTENT_URI;
+                    relativePath = moviesDir;
+                } else {
+                    collectionUri = MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+                    relativePath = downloadDir;
+                }
+                final ContentValues values = new ContentValues();
+                values.put(MediaStore.MediaColumns.MIME_TYPE, attachment.contentType);
+                values.put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath);
+                final Uri targetUri = resolver.insert(collectionUri, values);
+                if (targetUri != null) {
+                    if (UriUtil.persistContent(mContext, attachment.uri, targetUri)) {
+                        attachment.persistedUri = targetUri;
+                    } else {
+                        resolver.delete(targetUri, null, null);
+                        attachment.persistedUri = null;
+                    }
+                }
+            }
         }
 
         protected void onPostExecute() {
@@ -1330,35 +1354,12 @@ public class ConversationFragment extends Fragment implements ConversationDataLi
                    continue;
                 }
 
-                // Inform MediaScanner about the new file
-                final Intent scanFileIntent = new Intent(Intent.ACTION_MEDIA_SCANNER_SCAN_FILE);
-                scanFileIntent.setData(attachment.persistedUri);
-                mContext.sendBroadcast(scanFileIntent);
-
                 if (ContentType.isImageType(attachment.contentType)) {
                     imageCount++;
                 } else if (ContentType.isVideoType(attachment.contentType)) {
                     videoCount++;
                 } else {
                     otherCount++;
-                    // Inform DownloadManager of the file so it will show in the "downloads" app
-                    final DownloadManager downloadManager =
-                            (DownloadManager) mContext.getSystemService(
-                                    Context.DOWNLOAD_SERVICE);
-                    final String filePath = attachment.persistedUri.getPath();
-                    final File file = new File(filePath);
-
-                    if (file.exists()) {
-                        downloadManager.addCompletedDownload(
-                                file.getName() /* title */,
-                                mContext.getString(
-                                        R.string.attachment_file_description) /* description */,
-                                        true /* isMediaScannerScannable */,
-                                        attachment.contentType,
-                                        file.getAbsolutePath(),
-                                        file.length(),
-                                        false /* showNotification */);
-                    }
                 }
             }
 
