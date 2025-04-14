@@ -110,9 +110,11 @@ public class ConversationListFragment extends Fragment implements ConversationLi
 
     public static ConversationListFragment createConversationListFragment(String modeKeyName) {
         final ConversationListFragment fragment = new ConversationListFragment();
-        final Bundle bundle = new Bundle();
-        bundle.putBoolean(modeKeyName, true);
-        fragment.setArguments(bundle);
+        if (modeKeyName != null) {
+            final Bundle bundle = new Bundle();
+            bundle.putBoolean(modeKeyName, true);
+            fragment.setArguments(bundle);
+        }
         return fragment;
     }
 
@@ -240,6 +242,7 @@ public class ConversationListFragment extends Fragment implements ConversationLi
     @Override
     public void onAttach(@NonNull final Context context) {
         super.onAttach(context);
+        mHost = (ConversationListFragmentHost) context;
         LogUtil.v(LogUtil.BUGLE_TAG, "Attaching List");
         final Bundle arguments = getArguments();
         if (arguments != null) {
@@ -263,14 +266,6 @@ public class ConversationListFragment extends Fragment implements ConversationLi
         super.onPause();
         mListState = mRecyclerView.getLayoutManager().onSaveInstanceState();
         mListBinding.getData().setScrolledToNewestConversation(false);
-    }
-
-    /**
-     * Call this immediately after attaching the fragment
-     */
-    public void setHost(final ConversationListFragmentHost host) {
-        Assert.isNull(mHost);
-        mHost = host;
     }
 
     @Override
