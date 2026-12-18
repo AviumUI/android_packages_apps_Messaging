@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "964cb143_a3fda7b0",
+        "filename": "src/com/android/messaging/ui/mediapicker/CameraMediaChooser.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 87,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-18T05:30:25Z",
+      "side": 1,
+      "message": "该 launcher 同时用于 `CAMERA` 和 `RECORD_AUDIO` 权限请求，拒绝 `RECORD_AUDIO` 会误触发 `updateForPermissionState(false)` 隐藏整个相机选择界面且无法恢复；请拆分为两个独立 launcher 或改为 `updateForPermissionState(hasCameraPermission())`。",
+      "revId": "d1bf6feabeccf812f18d2d5e4cfe2badd7a826a5",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
