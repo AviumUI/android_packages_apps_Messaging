@@ -1,0 +1,38 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "489c6a6e_408aa974",
+        "filename": "src/com/android/messaging/datamodel/BugleNotifications.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 176,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-18T05:30:24Z",
+      "side": 1,
+      "message": "删除 shouldNotify() 时一并移除了 !PhoneUtils.getDefault().isDefaultSmsApp() 保护逻辑（当前 HEAD 仍缺失），导致应用在非默认短信应用状态下调用 update() 时不再拦截/取消通知，建议保留默认短信应用检查。",
+      "revId": "9b058d0f518efe9489784372c3cdcef50eb304b5",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "32e72e2c_3b48e163",
+        "filename": "src/com/android/messaging/ui/conversationsettings/PeopleAndOptionsFragment.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 128,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-18T05:30:24Z",
+      "side": 1,
+      "message": "mOtherParticipants 仅在异步回调 onParticipantsListLoaded() 中赋值，而 SETTING_NOTIFICATION 在 onOptionsCursorUpdated() 后即可点击；若在参与者加载完成前点击会抛出 NPE，建议补充 null 判空或初始化为空列表。",
+      "revId": "9b058d0f518efe9489784372c3cdcef50eb304b5",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
