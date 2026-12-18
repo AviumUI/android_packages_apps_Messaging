@@ -1,0 +1,55 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "083e2a7e_13948586",
+        "filename": "res/values/styles.xml",
+        "patchSetId": 2
+      },
+      "lineNbr": 546,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-18T05:30:25Z",
+      "side": 1,
+      "message": "删除 `res/values-ldrtl/styles.xml` 时遗漏迁移此样式（以及第 312 行 `ConversationListFragmentStartNewButtonStyle` 与第 560 行 `WidgetConversationAppIcon`），仍保留 `layout_marginRight`/`layout_alignParentLeft`/`layout_toLeftOf`，而相邻 `WidgetConversationItemDate` 已改为 `Start`，导致 RTL 微件布局错位。",
+      "revId": "d1bb886706dd60e24be4239d1c0dca7a20cfea15",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "35e4e94f_eb58fc78",
+        "filename": "src/com/android/messaging/ui/conversation/ConversationMessageView.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 205,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-18T05:30:25Z",
+      "side": 1,
+      "message": "在 `if (isRtl)` 物理 X 坐标计算中，`getPaddingEnd()` 实际对应物理左 padding、`getPaddingStart()` 对应物理右 padding，与原 `getPaddingRight()`/`getPaddingLeft()` 语义相反（第 213 行同），请保持物理 `getPaddingLeft()`/`getPaddingRight()` 或按 RTL 正确对应。",
+      "revId": "d1bb886706dd60e24be4239d1c0dca7a20cfea15",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "759802b7_c6ac60f4",
+        "filename": "src/com/android/messaging/ui/conversation/ConversationMessageView.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 758,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-18T05:30:25Z",
+      "side": 1,
+      "message": "`setPadding(left, top, right, bottom)` 接收物理左右参数，传入逻辑 `getPaddingStart()`/`getPaddingEnd()` 在 RTL 下会反转左右 padding，请改为 `setPaddingRelative(...)` 或保持 `getPaddingLeft()`/`getPaddingRight()`。",
+      "revId": "d1bb886706dd60e24be4239d1c0dca7a20cfea15",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
