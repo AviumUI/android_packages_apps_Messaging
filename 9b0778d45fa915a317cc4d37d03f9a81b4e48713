@@ -1,0 +1,38 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "875f0795_ffa2d938",
+        "filename": "src/com/android/messaging/ui/conversationlist/ConversationListActivity.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 42,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-18T05:30:25Z",
+      "side": 1,
+      "message": "未检查 `savedInstanceState \u003d\u003d null` 即无条件 `.add(android.R.id.content, mConversationListFragment)`，配置变更重建时会在已恢复的旧 Fragment 之上重复叠加新实例并造成泄漏（ArchivedConversationListActivity:37、ForwardMessageActivity:45 同样存在）；应仅在 `savedInstanceState \u003d\u003d null` 时 add，否则通过 `findFragmentById` 复用。",
+      "revId": "9b0778d45fa915a317cc4d37d03f9a81b4e48713",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "d7244051_6d80b349",
+        "filename": "src/com/android/messaging/ui/conversationlist/ConversationListFragment.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 134,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-18T05:30:25Z",
+      "side": 1,
+      "message": "将 `mHost` 初始化推迟到 `onResume()` 存在空指针风险：配置变更或缓存命中时 Loader 回调（`onStart()` 阶段触发 `onConversationListCursorUpdated` 绑定列表项调用 `mHost.isConversationSelected()`）或 `onWindowFocusChanged` 可能早于 `onResume()` 执行，应移至 `onAttach(Context)` 中初始化。",
+      "revId": "9b0778d45fa915a317cc4d37d03f9a81b4e48713",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
