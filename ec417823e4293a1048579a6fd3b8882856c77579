@@ -1,0 +1,38 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "a6798319_07460325",
+        "filename": "src/com/android/messaging/sms/MmsSender.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 258,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-18T05:30:25Z",
+      "side": 1,
+      "message": "downloadedPendingIntent 仍使用 FLAG_IMMUTABLE（后续 #500302 仅修复了 sentPendingIntent），会导致 MmsService 通过 fillInIntent 填入的 SmsManager.EXTRA_MMS_HTTP_STATUS 被系统丢弃，HTTP 404 下载失败无法识别为不重试，建议改为 FLAG_MUTABLE。",
+      "revId": "ec417823e4293a1048579a6fd3b8882856c77579",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "82222bb5_0a95c1f1",
+        "filename": "src/com/android/messaging/sms/SmsSender.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 280,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-18T05:30:25Z",
+      "side": 1,
+      "message": "sentIntents 仍使用 FLAG_IMMUTABLE（后续 #500302 仅修复了 deliveryIntents），会导致 SMSDispatcher 通过 fillInIntent 填入的 \"errorCode\" 被系统丢弃，运营商错误码提示失效，建议改为 FLAG_MUTABLE。",
+      "revId": "ec417823e4293a1048579a6fd3b8882856c77579",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
