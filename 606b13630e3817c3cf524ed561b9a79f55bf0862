@@ -1,0 +1,38 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "46991a13_2d87b27d",
+        "filename": "src/com/android/messaging/ui/conversation/ConversationFragment.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 1313,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-18T05:30:25Z",
+      "side": 1,
+      "message": "`isImageOrVideo` 包含 `ContentType.isVideoType(...)`，将 `video/*` MIME 插入 `MediaStore.Images.Media.EXTERNAL_CONTENT_URI` 会被 MediaProvider 拒绝并抛出 `IllegalArgumentException` 崩溃；请为视频使用 `MediaStore.Video.Media.EXTERNAL_CONTENT_URI` 及视频目录（如 `DIRECTORY_MOVIES`）。",
+      "revId": "606b13630e3817c3cf524ed561b9a79f55bf0862",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "33fa0093_004889c7",
+        "filename": "src/com/android/messaging/util/UriUtil.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 264,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-18T05:30:25Z",
+      "side": 1,
+      "message": "`persistContent` 改为 `void` 并吞掉异常且忽略 `copyContent` 返回值，导致写入失败时调用方仍认为 `attachment.persistedUri !\u003d null` 而误报成功并残留空 MediaStore 记录；建议返回 `boolean`/`Uri`，失败时由调用方删除无效 URI 并置空 `persistedUri`。",
+      "revId": "606b13630e3817c3cf524ed561b9a79f55bf0862",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
