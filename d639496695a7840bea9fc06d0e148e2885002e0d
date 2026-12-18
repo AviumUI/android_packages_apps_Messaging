@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "f07732b8_b63883cd",
+        "filename": "src/com/android/messaging/ui/AsyncImageView.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 88,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-18T05:30:25Z",
+      "side": 1,
+      "message": "lambda 转换错误：`() -\u003e new Runnable() { @Override public void run() { ... } }` 仅实例化匿名 Runnable 并丢弃，不会执行 unbindView() 和 releaseImageResource()，导致脱离窗口时图片资源持续泄漏。应改为 `private final Runnable mDisposeRunnable \u003d () -\u003e { ... };`。",
+      "revId": "d639496695a7840bea9fc06d0e148e2885002e0d",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
