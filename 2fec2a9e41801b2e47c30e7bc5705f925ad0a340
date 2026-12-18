@@ -1,0 +1,72 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "851a213f_764b6c37",
+        "filename": "src/com/android/messaging/datamodel/data/DraftMessageData.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 771,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-18T05:30:25Z",
+      "side": 1,
+      "message": "每次发送检查都新建 `Executors.newScheduledThreadPool(2)` 且从未 `shutdown()`，永久泄漏 OS 线程；此外 `mExecutor.schedule(this::cancel, ...)` 在后台线程读写非 volatile 的 `mCancelled`/`mCheckDraftForSendTask`，且 `cancel()` 仅在 `!mFuture.isDone()` 时置位 `mCancelled`，存在取消竞态。",
+      "revId": "2fec2a9e41801b2e47c30e7bc5705f925ad0a340",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "fc3b9d95_e13c01c5",
+        "filename": "src/com/android/messaging/datamodel/data/PendingAttachmentData.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 110,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-18T05:30:25Z",
+      "side": 1,
+      "message": "每次加载附件均新建 `Executors.newScheduledThreadPool(2)` 且从未调用 `shutdown()`，将永久泄漏 2 个 OS 线程；且第 148-156 行超时回调在后台线程直接调用 `@RunsOnMainThread` 的 `draftMessageData.removePendingAttachment()`（触发 `Assert.isMainThread()` 崩溃），请改用共享线程池并将超时处理切回主线程 `handler.post`。",
+      "revId": "2fec2a9e41801b2e47c30e7bc5705f925ad0a340",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "13036758_71a59789",
+        "filename": "src/com/android/messaging/datamodel/media/MediaResourceManager.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 238,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-18T05:30:25Z",
+      "side": 1,
+      "message": "逻辑反转：此处应允许 `bindableRequest \u003d\u003d null` 的非绑定请求（如 `scheduleChainedRequests()` 触发的后台编码任务）执行，应改为 `if (bindableRequest \u003d\u003d null || bindableRequest.isBound())`，并在下方回调处恢复 `bindableRequest !\u003d null` 判空保护。",
+      "revId": "2fec2a9e41801b2e47c30e7bc5705f925ad0a340",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "4b3f8c1a_c29bbc6a",
+        "filename": "src/com/android/messaging/ui/contact/ContactRecipientAutoCompleteView.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 157,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-18T05:30:25Z",
+      "side": 1,
+      "message": "每个 `AsyncContactChipSanitizeTask` 实例单独创建未关闭的 `SingleThreadExecutor`，既泄漏线程又破坏了原有共享 `SANITIZE_EXECUTOR` 的串行执行保证；且非 volatile 的 `mIsCancelled` 在 `publishProgress` 和结束回调中未检查，已取消任务仍会覆盖 `mCurrentSanitizeTask`。",
+      "revId": "2fec2a9e41801b2e47c30e7bc5705f925ad0a340",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
