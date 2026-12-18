@@ -1,0 +1,38 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "e6524abd_bcc20c29",
+        "filename": "src/com/android/messaging/ui/VCardDetailActivity.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 40,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-18T05:30:25Z",
+      "side": 1,
+      "message": "`addFragmentOnAttachListener(this)` 位于 `super.onCreate(savedInstanceState)` 之后，配置变更重建时已恢复的 `VCardDetailFragment` 无法收到 `onAttachFragment` 回调来调用 `setVCardUri()`，请移至 `super.onCreate` 之前。",
+      "revId": "914142659b5d50189d1782ccd9d1060fa032d4a8",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "0a60af05_0692e5c2",
+        "filename": "src/com/android/messaging/ui/attachmentchooser/AttachmentChooserActivity.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 39,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-18T05:30:25Z",
+      "side": 1,
+      "message": "`addFragmentOnAttachListener(this)` 位于 `super.onCreate(savedInstanceState)` 之后，旋转等配置变更重建时恢复的 `AttachmentChooserFragment` 漏收 `onAttachFragment`，导致 `mHost`/`mConversationId` 为空并在确认选择时 NPE 崩溃，请移至 `super.onCreate` 之前。",
+      "revId": "914142659b5d50189d1782ccd9d1060fa032d4a8",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
