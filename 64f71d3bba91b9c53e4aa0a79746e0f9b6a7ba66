@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "77738da7_c5384bd7",
+        "filename": "src/com/android/messaging/ui/conversation/ConversationFragment.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 1203,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-18T05:30:25Z",
+      "side": 1,
+      "message": "直接删除了 `onActivityResult()` 中对 `mChangeDefaultSmsAppHelper.handleChangeDefaultSmsResult(...)` 的转发，但未替换为 `ActivityResultLauncher`，导致从会话页触发切换默认短信应用后回调及待执行动作（`mRunAfterMadeDefault`）完全失效。",
+      "revId": "64f71d3bba91b9c53e4aa0a79746e0f9b6a7ba66",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
