@@ -1,0 +1,89 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "b3a5c048_e311088c",
+        "filename": "res/xml-v23/preferences_application.xml",
+        "patchSetId": 2
+      },
+      "lineNbr": 18,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-18T05:30:26Z",
+      "side": 1,
+      "message": "Android 17（API \u003e\u003d 23）会加载此文件并完全遮蔽 `res/xml/preferences_application.xml`，导致现代设置项（`swipe_to_delete`、`notifications_pref_key`）丢失并混入旧版无效偏好与硬编码中文文案；请删除 `xml-v21`/`xml-v23` 副本，仅在 `res/xml/preferences_application.xml` 中适配 AndroidX 偏好页面。",
+      "revId": "4e6a5ed06f68f68b19a7463c6d015d87816f608a",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "0dac8c14_cfeb3979",
+        "filename": "src/com/android/messaging/datamodel/BugleNotifications.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 744,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-18T05:30:26Z",
+      "side": 1,
+      "message": "`multiMessageNotificationState.mContent` 默认为 `null`（纯附件彩信等场景下为空），直接调用 `.toString()` 会抛出 `NullPointerException`；请先判空（第 743 行 `convInfo` 亦为未使用死代码）。",
+      "revId": "4e6a5ed06f68f68b19a7463c6d015d87816f608a",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "1c046968_25088151",
+        "filename": "src/com/android/messaging/datamodel/BugleNotifications.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 847,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-18T05:30:26Z",
+      "side": 1,
+      "message": "固定使用 `requestCode \u003d 0` 配合 `FLAG_UPDATE_CURRENT`，多条验证码通知并存时后续通知会覆盖前一条的 PendingIntent extra；建议分配独立 requestCode。",
+      "revId": "4e6a5ed06f68f68b19a7463c6d015d87816f608a",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "703620d6_d03838cb",
+        "filename": "src/com/android/messaging/ui/UIIntentsImpl.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 187,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-18T05:30:26Z",
+      "side": 1,
+      "message": "向 `NotificationReceiver` 发送了新 Action `ACTION_MARK_AS_READ`，但 `NotificationReceiver` 并未处理该 Action，导致点击通知“标记为已读”无效；同时 `MessageNotificationState.java:98` 的 `READ_INTENT_REQUEST_CODE_OFFSET \u003d 2` 与 `getReplyIntentRequestCode()` 冲突且未递增 `NUM_EXTRA_REQUEST_CODES_NEEDED`。",
+      "revId": "4e6a5ed06f68f68b19a7463c6d015d87816f608a",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "d986a5a4_616ab5eb",
+        "filename": "src/com/android/messaging/util/CaptchaUtil.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 96,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-18T05:30:26Z",
+      "side": 1,
+      "message": "`maxRank` 初始化为 `RANK_NONE (-1)` 且循环未跳过 `curRank \u003d\u003d RANK_NONE` 的纯字母项，导致普通 4-8 位纯字母词（如关键词 `\"code\"` 本身，距离为 0）满足 `curRank \u003d\u003d maxRank \u0026\u0026 curDistance \u003c minDistance` 被误判为验证码；应在循环开头增加 `if (curRank \u003d\u003d RANK_NONE) continue;`。",
+      "revId": "4e6a5ed06f68f68b19a7463c6d015d87816f608a",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
