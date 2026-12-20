@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "aa893d99_3422d120",
+        "filename": "src/com/android/messaging/ui/conversation/ConversationFragment.java",
+        "patchSetId": 3
+      },
+      "lineNbr": 156,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-20T11:41:25Z",
+      "side": 1,
+      "message": "编译错误：此处使用了 ActivityResultLauncher 与 ActivityResultContracts.StartActivityForResult，但文件顶部未导入 `androidx.activity.result.ActivityResultLauncher` 和 `androidx.activity.result.contract.ActivityResultContracts`（上游提交亦未导入），将导致 `cannot find symbol` 编译失败，请补充这两条 import。",
+      "revId": "a60fbecf7442796e833bc23ca5d2605b651dbf4b",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
