@@ -16,12 +16,14 @@
     limitations under the License.
 -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:appcompat="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools" >
 
     <item android:id="@+id/action_start_new_conversation"
         android:title="@string/start_new_conversation"
         android:icon="@drawable/ic_add_white"
+        app:iconTint="?attr/colorOnSurface"
         android:visible="false"
         appcompat:showAsAction="ifRoom" />
 

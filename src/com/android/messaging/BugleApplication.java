@@ -30,6 +30,8 @@ import android.telephony.CarrierConfigManager;
 
 import androidx.annotation.NonNull;
 
+import com.google.android.material.color.DynamicColors;
+
 import com.android.messaging.datamodel.DataModel;
 import com.android.messaging.receiver.SmsReceiver;
 import com.android.messaging.sms.BugleApnSettingsLoader;
@@ -55,6 +57,7 @@ public class BugleApplication extends Application implements UncaughtExceptionHa
     public void onCreate() {
         Trace.beginSection("app.onCreate");
         super.onCreate();
+        DynamicColors.applyToActivitiesIfAvailable(this);
 
         FactoryImpl.register(getApplicationContext(), this);
 

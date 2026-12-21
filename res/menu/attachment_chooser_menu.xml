@@ -17,11 +17,13 @@
 -->
 <menu
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:appcompat="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools" >
     <item
         android:id="@+id/action_confirm_selection"
         android:icon="@drawable/ic_checkmark_light"
+        app:iconTint="?attr/colorOnSurface"
         android:orderInCategory="100"
         android:title="@string/action_confirm_selection"
         appcompat:showAsAction="always"/>

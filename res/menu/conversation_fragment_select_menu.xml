@@ -24,37 +24,44 @@
         android:id="@+id/share_message_menu"
         android:title="@string/action_share"
         android:icon="@drawable/ic_share_light"
+        app:iconTint="?attr/colorOnSurface"
         appcompat:showAsAction="collapseActionView|always" />
     <item
         android:id="@+id/forward_message_menu"
         android:title="@string/message_context_menu_forward_message"
         android:icon="@drawable/ic_forward_light"
+        app:iconTint="?attr/colorOnSurface"
         appcompat:showAsAction="collapseActionView|always"/>
     <item
         android:id="@+id/save_attachment"
         android:title="@string/save"
         android:icon="@drawable/ic_save_light"
+        app:iconTint="?attr/colorOnSurface"
         appcompat:showAsAction="collapseActionView|always" />
     <item
         android:id="@+id/copy_text"
         android:title="@string/message_context_menu_copy_text"
         android:icon="@drawable/ic_content_copy_light"
+        app:iconTint="?attr/colorOnSurface"
         appcompat:showAsAction="collapseActionView|always"/>
 
     <item
         android:id="@+id/details_menu"
         android:title="@string/message_context_menu_view_details"
         android:icon="@drawable/ic_info_light"
+        app:iconTint="?attr/colorOnSurface"
         appcompat:showAsAction="collapseActionView|always"/>
 
     <item
         android:id="@+id/action_send"
         android:icon="@drawable/ic_send_light"
+        app:iconTint="?attr/colorOnSurface"
         android:title="@string/action_send"
         appcompat:showAsAction="collapseActionView|always"/>
     <item
         android:id="@+id/action_download"
         android:icon="@drawable/ic_file_download_light"
+        app:iconTint="?attr/colorOnSurface"
         android:title="@string/action_download"
         appcompat:showAsAction="collapseActionView|always"/>
     <item

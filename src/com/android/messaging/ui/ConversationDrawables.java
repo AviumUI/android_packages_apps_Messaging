@@ -48,7 +48,9 @@ public class ConversationDrawables {
     private Drawable mFastScrollPreviewDrawableLeft;
     private Drawable mFastScrollPreviewDrawableRight;
     private final Context mContext;
+    private int mIncomingBubbleColor;
     private int mOutgoingBubbleColor;
+    private int mOutgoingAudioButtonColor;
     private int mIncomingErrorBubbleColor;
     private int mIncomingAudioButtonColor;
     private int mSelectedBubbleColor;
@@ -98,11 +100,14 @@ public class ConversationDrawables {
                 R.drawable.fastscroll_preview_left, theme);
         mFastScrollPreviewDrawableRight = ResourcesCompat.getDrawable(resources,
                 R.drawable.fastscroll_preview_right, theme);
+        mIncomingBubbleColor = resources.getColor(R.color.message_bubble_color_incoming, theme);
         mOutgoingBubbleColor = resources.getColor(R.color.message_bubble_color_outgoing, theme);
         mIncomingErrorBubbleColor =
                 resources.getColor(R.color.message_error_bubble_color_incoming, theme);
         mIncomingAudioButtonColor =
                 resources.getColor(R.color.message_audio_button_color_incoming, theme);
+        mOutgoingAudioButtonColor =
+                resources.getColor(R.color.message_audio_button_color_outgoing, theme);
         mSelectedBubbleColor = resources.getColor(R.color.message_bubble_color_selected, theme);
         mThemeColor = resources.getColor(R.color.primary_color, theme);
         mColors = resources.obtainTypedArray(R.array.letter_tile_colors);
@@ -124,13 +129,7 @@ public class ConversationDrawables {
             if (isError) {
                 color = mIncomingErrorBubbleColor;
             } else {
-                if (identifier != null &&
-                        mContext.getResources().getBoolean(R.bool.contact_colors)) {
-                    int idcolor = Math.abs(identifier.hashCode()) % mColors.length();
-                    color = mColors.getColor(idcolor, mThemeColor);
-                } else {
-                    color = mThemeColor;
-                }
+                color = mIncomingBubbleColor;
             }
         } else {
             color = mOutgoingBubbleColor;
@@ -140,7 +139,7 @@ public class ConversationDrawables {
     }
 
     private int getAudioButtonColor(final boolean incoming) {
-        return incoming ? mIncomingAudioButtonColor : mThemeColor;
+        return incoming ? mIncomingAudioButtonColor : mOutgoingAudioButtonColor;
     }
 
     public Drawable getPlayButtonDrawable(final boolean incoming) {

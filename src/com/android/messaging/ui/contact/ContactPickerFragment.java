@@ -546,9 +546,7 @@ public class ContactPickerFragment extends Fragment implements ContactPickerData
         // Hide the action bar for contact picker mode. The custom ToolBar containing chips UI
         // etc. will take the spot of the action bar.
         actionBar.hide();
-        UiUtils.setStatusBarColor(getActivity(),
-                getResources().getColor(R.color.compose_notification_bar_background,
-                        getActivity().getTheme()));
+        UiUtils.setStatusBarColor(getActivity(), android.graphics.Color.TRANSPARENT);
     }
 
     private GetOrCreateConversationActionMonitor mMonitor;

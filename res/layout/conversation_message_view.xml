@@ -73,7 +73,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:forceDarkAllowed="false">
+>
 
             <LinearLayout
                 android:id="@+id/message_title_layout"

@@ -126,6 +126,7 @@ public class ConversationListItemView extends FrameLayout implements OnClickList
     private TextView mSnippetTextView;
     private TextView mSubjectTextView;
     private TextView mTimestampTextView;
+    private View mUnreadBadgeView;
     private ContactIconView mContactIconView;
     private ImageView mContactCheckmarkView;
     private ImageView mFailedStatusIconView;
@@ -152,6 +153,7 @@ public class ConversationListItemView extends FrameLayout implements OnClickList
         mSubjectTextView = findViewById(R.id.conversation_subject);
         mWorkProfileIconView = findViewById(R.id.work_profile_icon);
         mTimestampTextView = findViewById(R.id.conversation_timestamp);
+        mUnreadBadgeView = findViewById(R.id.conversation_unread_badge);
         mContactIconView = findViewById(R.id.conversation_icon);
         mContactCheckmarkView = findViewById(R.id.conversation_checkmark);
         mFailedStatusIconView = findViewById(R.id.conversation_failed_status_icon);
@@ -379,7 +381,8 @@ public class ConversationListItemView extends FrameLayout implements OnClickList
         final int typefaceStyle = mData.getShowDraft() ? Typeface.ITALIC : Typeface.NORMAL;
         final String snippetText = getSnippetText();
 
-        if (mData.getIsRead() || mData.getShowDraft()) {
+        final boolean isUnread = !mData.getIsRead() && !mData.getShowDraft();
+        if (!isUnread) {
             maxLines = TextUtils.isEmpty(snippetText) ? 0 : NO_UNREAD_SNIPPET_LINE_COUNT;
             color = mListItemReadColor;
             typeface = mListItemReadTypeface;
@@ -387,6 +390,9 @@ public class ConversationListItemView extends FrameLayout implements OnClickList
             maxLines = TextUtils.isEmpty(snippetText) ? 0 : UNREAD_SNIPPET_LINE_COUNT;
             color = mListItemUnreadColor;
             typeface = mListItemUnreadTypeface;
+        }
+        if (mUnreadBadgeView != null) {
+            mUnreadBadgeView.setVisibility(isUnread ? VISIBLE : GONE);
         }
 
         mSnippetTextView.setMaxLines(maxLines);
@@ -425,8 +431,11 @@ public class ConversationListItemView extends FrameLayout implements OnClickList
             mTimestampTextView.setText(resources.getString(
                     R.string.conversation_list_item_view_draft_message));
          } else {
-            mTimestampTextView.setTextColor(mListItemReadColor);
-            mTimestampTextView.setTypeface(mListItemReadTypeface, typefaceStyle);
+            mTimestampTextView.setTextColor(isUnread
+                    ? resources.getColor(R.color.primary_color, getContext().getTheme())
+                    : mListItemReadColor);
+            mTimestampTextView.setTypeface(
+                    isUnread ? mListItemUnreadTypeface : mListItemReadTypeface, typefaceStyle);
             final String formattedTimestamp = mData.getFormattedTimestamp();
             if (mData.getIsSendRequested()) {
                 mTimestampTextView.setText(R.string.message_status_sending);

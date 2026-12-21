@@ -15,12 +15,14 @@
     limitations under the License.
 -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     xmlns:appcompat="http://schemas.android.com/apk/res-auto" >
 
     <item
         android:id="@+id/action_add_contact"
         android:icon="@drawable/ic_person_add_light"
+        app:iconTint="?attr/colorOnSurface"
         android:orderInCategory="100"
         android:title="@string/action_add_contact"
         appcompat:showAsAction="always"/>
