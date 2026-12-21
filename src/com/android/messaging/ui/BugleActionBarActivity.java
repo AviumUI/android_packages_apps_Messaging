@@ -97,9 +97,11 @@ public class BugleActionBarActivity extends AppCompatActivity implements ImeUtil
         if (rootView != null) {
             ViewCompat.setOnApplyWindowInsetsListener(rootView, (v, windowInsets) -> {
                 final Insets bars = windowInsets.getInsets(
-                        WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime());
+                        WindowInsetsCompat.Type.systemBars()
+                                | WindowInsetsCompat.Type.displayCutout()
+                                | WindowInsetsCompat.Type.ime());
                 v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
-                return windowInsets;
+                return WindowInsetsCompat.CONSUMED;
             });
         }
     }

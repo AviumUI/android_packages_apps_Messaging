@@ -20,6 +20,7 @@ package com.android.messaging.datamodel;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.service.notification.StatusBarNotification;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
@@ -117,6 +118,8 @@ public class BugleNotifications {
     private static final String SMS_NOTIFICATION_TAG = ":sms:";
     private static final String SMS_ERROR_NOTIFICATION_TAG = ":error:";
     private static final long CAPTCHA_LIVE_UPDATE_TIMEOUT_MS = 3 * 60 * 1000L;
+    private static final String EXTRA_CAPTCHA_CONVERSATION_ID =
+            "com.android.messaging.extra.CAPTCHA_CONVERSATION_ID";
     // Tracks active captcha Live Update notification tags by conversationId
     private static final SimpleArrayMap<String, String> sActiveCaptchaNotificationTags =
             new SimpleArrayMap<>();
@@ -297,6 +300,29 @@ public class BugleNotifications {
                 if (!TextUtils.isEmpty(bundledTag)) {
                     notificationManager.cancel(
                             bundledTag, PendingIntentConstants.SMS_NOTIFICATION_ID);
+                }
+            }
+        }
+        // Fallback across process restarts: inspect active promoted captcha notifications.
+        final NotificationManager sysNm = context.getSystemService(NotificationManager.class);
+        if (sysNm != null) {
+            final StatusBarNotification[] active = sysNm.getActiveNotifications();
+            if (active != null) {
+                for (StatusBarNotification sbn : active) {
+                    if (sbn.getId() != PendingIntentConstants.SMS_NOTIFICATION_ID) {
+                        continue;
+                    }
+                    final Notification n = sbn.getNotification();
+                    if (n == null || n.extras == null) {
+                        continue;
+                    }
+                    final String captchaConvId = n.extras.getString(EXTRA_CAPTCHA_CONVERSATION_ID);
+                    if (TextUtils.isEmpty(captchaConvId)) {
+                        continue;
+                    }
+                    if (TextUtils.isEmpty(conversationId) || conversationId.equals(captchaConvId)) {
+                        notificationManager.cancel(sbn.getTag(), sbn.getId());
+                    }
                 }
             }
         }
@@ -845,7 +871,7 @@ public class BugleNotifications {
             final String content,
             final String captcha) {
         // Ensure a non-empty title as required by Notification.hasPromotableCharacteristics().
-        if (TextUtils.isEmpty(state.mTitle)) {
+        if (TextUtils.isEmpty(state.mTitle) || state.mTitle.trim().isEmpty()) {
             notifBuilder.setContentTitle(context.getString(R.string.app_name));
         }
         // Promoted notifications accept BigTextStyle (not InboxStyle or BigPictureStyle).
@@ -868,6 +894,11 @@ public class BugleNotifications {
         final Bundle promotedExtras = new Bundle();
         promotedExtras.putBoolean(Notification.EXTRA_REQUEST_PROMOTED_ONGOING, true);
         promotedExtras.putString("android.shortCriticalText", captcha);
+        final String captchaConvId = state.mConversationIds != null && !state.mConversationIds.isEmpty()
+                ? state.mConversationIds.first() : null;
+        if (!TextUtils.isEmpty(captchaConvId)) {
+            promotedExtras.putString(EXTRA_CAPTCHA_CONVERSATION_ID, captchaConvId);
+        }
         notifBuilder.addExtras(promotedExtras);
     }
 

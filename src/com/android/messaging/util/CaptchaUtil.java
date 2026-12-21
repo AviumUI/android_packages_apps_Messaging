@@ -1,5 +1,6 @@
 /*
  * Copyright 2021 The exTHmUI Open Source Project
+ * Copyright (C) 2026 The AviumUI Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -22,6 +23,8 @@ import android.text.TextUtils;
 import com.android.messaging.R;
 
 import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -34,75 +37,181 @@ public class CaptchaUtil {
     private static final int RANK_DIGITAL_LETTERS = 1;  // 数字 + 字母
     private static final int RANK_NONE = -1;            // 不是验证码
 
+    private static final Pattern URL_REGEX = Pattern.compile("[a-zA-Z]+://\\S*");
+
     /* 提取验证码的正则 */
-    private static final Pattern CODE_REGEX = Pattern.compile("(?<![a-zA-Z0-9])[a-zA-Z0-9]{4,8}(?![a-zA-Z0-9])");
+    private static final Pattern CODE_REGEX =
+            Pattern.compile("(?<![a-zA-Z0-9])[a-zA-Z0-9]{4,8}(?![a-zA-Z0-9])");
+
+    private static final Pattern ASCII_WORD_REGEX = Pattern.compile("^[a-zA-Z]+$");
+
+    private static final class Candidate {
+        final String code;
+        final int start;
+        final int end;
+
+        Candidate(String code, int start, int end) {
+            this.code = code;
+            this.start = start;
+            this.end = end;
+        }
+    }
 
     public static String getCaptcha(Context context, String content) {
-        if (TextUtils.isEmpty(content)) return null;
-
-        content = content.replaceAll("[a-zA-z]+://[^\\s]*","");  // remove URL
-
-        final BuglePrefs prefs = BuglePrefs.getApplicationPrefs();
-
-        String enableKey = context.getResources().getString(R.string.captcha_detector_key);
-        boolean defValue = context.getResources().getBoolean(R.bool.captcha_detector_default);
-        if (prefs.getBoolean(enableKey, defValue) == false) {
+        if (context == null || TextUtils.isEmpty(content)) {
             return null;
         }
 
-        String keywordsKey = context.getResources().getString(R.string.captcha_keywords_key);
-        String defKeywords = context.getResources().getString(R.string.captcha_keywords_default);
+        final String cleaned = URL_REGEX.matcher(content).replaceAll("");
+
+        final BuglePrefs prefs = BuglePrefs.getApplicationPrefs();
+        if (prefs == null) {
+            return null;
+        }
+
+        final String enableKey = context.getResources().getString(R.string.captcha_detector_key);
+        final boolean defValue = context.getResources().getBoolean(R.bool.captcha_detector_default);
+        if (!prefs.getBoolean(enableKey, defValue)) {
+            return null;
+        }
+
+        final String keywordsKey = context.getResources().getString(R.string.captcha_keywords_key);
+        final String defKeywords =
+                context.getResources().getString(R.string.captcha_keywords_default);
 
         String keyWordText = prefs.getString(keywordsKey, defKeywords);
         if (TextUtils.isEmpty(keyWordText)) {
             keyWordText = defKeywords;
         }
 
-        String[] keyWords = keyWordText.split("\n");
-
-        // 判断是否包含关键字
-        String keyword = null;
-        for (String word : keyWords) {
-            if (!TextUtils.isEmpty(word) && content.contains(word)) {
-                keyword = word;
-                break;
-            }
-        }
-        if (keyword == null) {
+        final String[] keyWords = keyWordText.split("\n");
+        final List<Integer> keywordPositions = findKeywordPositions(cleaned, keyWords);
+        if (keywordPositions.isEmpty()) {
             return null;
         }
 
-        Matcher captchaMatcher = CODE_REGEX.matcher(content);
-
-        ArrayList<String> matchedCodes = new ArrayList<>();
+        final Matcher captchaMatcher = CODE_REGEX.matcher(cleaned);
+        final List<Candidate> candidates = new ArrayList<>();
         while (captchaMatcher.find()) {
-            matchedCodes.add(captchaMatcher.group());
+            final int start = captchaMatcher.start();
+            final int end = captchaMatcher.end();
+            final String group = captchaMatcher.group();
+            if (!isLikelyNonCaptcha(cleaned, group, start, end)) {
+                candidates.add(new Candidate(group, start, end));
+            }
         }
-        if (matchedCodes.isEmpty()) {
+        if (candidates.isEmpty()) {
             return null;
         }
 
         int maxRank = RANK_NONE;
-        int minDistance = content.length();
+        int minDistance = Integer.MAX_VALUE;
         String curCode = null;
 
-        for (String code : matchedCodes) {
-            int curRank = getMatchRank(code);
+        for (Candidate candidate : candidates) {
+            final int curRank = getMatchRank(candidate.code);
             if (curRank == RANK_NONE) {
                 continue;
             }
-            int curDistance = getDistanceToKeyword(keyword, code, content);
+            final int curDistance = getMinDistanceToKeywords(keywordPositions, candidate.start);
             if (curRank > maxRank) {
                 maxRank = curRank;
                 minDistance = curDistance;
-                curCode = code;
+                curCode = candidate.code;
             } else if (curRank == maxRank && curDistance < minDistance) {
                 minDistance = curDistance;
-                curCode = code;
+                curCode = candidate.code;
             }
         }
 
         return curCode;
+    }
+
+    private static List<Integer> findKeywordPositions(String content, String[] keywords) {
+        final List<Integer> positions = new ArrayList<>();
+        final String contentLower = content.toLowerCase(Locale.ROOT);
+        for (String rawWord : keywords) {
+            if (rawWord == null) {
+                continue;
+            }
+            final String word = rawWord.trim();
+            if (TextUtils.isEmpty(word)) {
+                continue;
+            }
+            if (ASCII_WORD_REGEX.matcher(word).matches()) {
+                // Match pure-ASCII keywords case-insensitively on letter boundaries
+                // so "PIN" does not false-match "shipping" and "code" matches "Code"/"CODE".
+                final Pattern p = Pattern.compile(
+                        "(?<![a-zA-Z])" + Pattern.quote(word) + "(?![a-zA-Z])",
+                        Pattern.CASE_INSENSITIVE);
+                final Matcher m = p.matcher(content);
+                while (m.find()) {
+                    positions.add(m.start());
+                }
+            } else {
+                final String wordLower = word.toLowerCase(Locale.ROOT);
+                int idx = contentLower.indexOf(wordLower);
+                while (idx >= 0) {
+                    positions.add(idx);
+                    idx = contentLower.indexOf(wordLower, idx + wordLower.length());
+                }
+            }
+        }
+        return positions;
+    }
+
+    /**
+     * Filters out obvious non-OTP tokens such as monetary amounts, dates/years,
+     * hyphenated phone number segments, and bank card / phone tail digits.
+     */
+    private static boolean isLikelyNonCaptcha(String content, String code, int start, int end) {
+        // Preceded by a currency symbol (e.g., ¥1000, $2026)
+        if (start > 0) {
+            final char prev = content.charAt(start - 1);
+            if (prev == '¥' || prev == '￥' || prev == '$' || prev == '€' || prev == '£') {
+                return true;
+            }
+            // Decimal fraction or amount (e.g., 1000.00 or 3.1415)
+            if (prev == '.' && start >= 2 && Character.isDigit(content.charAt(start - 2))) {
+                return true;
+            }
+            // Part of a hyphenated phone number (e.g., 400-800-8888, 010-12345678).
+            // Note: allows letter prefixes like Google's "G-123456".
+            if (prev == '-' && start >= 2 && Character.isDigit(content.charAt(start - 2))) {
+                return true;
+            }
+            // Bank card / phone tail digits (e.g., 尾号8888)
+            if (start >= 2 && "尾号".equals(content.substring(start - 2, start))) {
+                return true;
+            }
+        }
+
+        if (end < content.length()) {
+            final char next = content.charAt(end);
+            // Decimal amount (e.g., 1000.00)
+            if (next == '.' && end + 1 < content.length()
+                    && Character.isDigit(content.charAt(end + 1))) {
+                return true;
+            }
+            // Year (e.g., 2026年) or ISO/slash date (e.g., 2026-12-21, 2026/12/21)
+            if (code.length() == 4 && (code.startsWith("19") || code.startsWith("20"))) {
+                if (next == '年') {
+                    return true;
+                }
+                if ((next == '-' || next == '/') && end + 2 < content.length()
+                        && Character.isDigit(content.charAt(end + 1))) {
+                    return true;
+                }
+            }
+            // Hyphenated phone segment followed by >=3 digits (e.g., 4008-800-8888)
+            if (next == '-' && end + 3 < content.length()
+                    && Character.isDigit(content.charAt(end + 1))
+                    && Character.isDigit(content.charAt(end + 2))
+                    && Character.isDigit(content.charAt(end + 3))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -121,12 +230,17 @@ public class CaptchaUtil {
     }
 
     /**
-     * 计算验证码与关键字的距离
+     * 计算验证码与最近关键字的距离
      */
-    private static int getDistanceToKeyword(String keyword, String code, String content) {
-        int keywordIdx = content.indexOf(keyword);
-        int possibleCodeIdx = content.indexOf(code);
-        return Math.abs(keywordIdx - possibleCodeIdx);
+    private static int getMinDistanceToKeywords(List<Integer> keywordPositions, int codeStart) {
+        int minDistance = Integer.MAX_VALUE;
+        for (int keywordIdx : keywordPositions) {
+            final int dist = Math.abs(keywordIdx - codeStart);
+            if (dist < minDistance) {
+                minDistance = dist;
+            }
+        }
+        return minDistance;
     }
 
 }

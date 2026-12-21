@@ -16,5 +16,5 @@
     <bool name="captcha_detector_default" translatable="false">true</bool>
 
     <string name="captcha_keywords_key" translatable="false">captcha_keywords</string>
-    <string name="captcha_keywords_default" translatable="false">验证码\n校验码\n口令\nPIN\nコード\ncode</string>
+    <string name="captcha_keywords_default" translatable="false">验证码\n校验码\n动态码\n确认码\n安全码\n口令\nOTP\nPIN\npasscode\nコード\ncode</string>
 </resources>
