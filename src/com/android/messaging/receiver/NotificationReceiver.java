@@ -45,10 +45,12 @@ public class NotificationReceiver extends BroadcastReceiver {
             final int notificationTargets = intent.getIntExtra(
                     UIIntents.UI_INTENT_EXTRA_NOTIFICATIONS_UPDATE, BugleNotifications.UPDATE_ALL);
             if (conversationIdSetString == null) {
+                BugleNotifications.cancelCaptchaNotification(context, null, null);
                 BugleNotifications.markAllMessagesAsSeen();
             } else {
                 for (final String conversationId :
                         ConversationIdSet.createSet(conversationIdSetString)) {
+                    BugleNotifications.cancelCaptchaNotification(context, conversationId, null);
                     MarkAsSeenAction.markAsSeen(conversationId);
                     BugleNotifications.resetLastMessageDing(conversationId);
                 }
@@ -59,6 +61,7 @@ public class NotificationReceiver extends BroadcastReceiver {
             if (conversationIdSetString != null) {
                 for (final String conversationId :
                         ConversationIdSet.createSet(conversationIdSetString)) {
+                    BugleNotifications.cancelCaptchaNotification(context, conversationId, null);
                     MarkAsReadAction.markAsRead(conversationId);
                     BugleNotifications.resetLastMessageDing(conversationId);
                 }

@@ -116,6 +116,10 @@ public class BugleNotifications {
 
     private static final String SMS_NOTIFICATION_TAG = ":sms:";
     private static final String SMS_ERROR_NOTIFICATION_TAG = ":error:";
+    private static final long CAPTCHA_LIVE_UPDATE_TIMEOUT_MS = 3 * 60 * 1000L;
+    // Tracks active captcha Live Update notification tags by conversationId
+    private static final SimpleArrayMap<String, String> sActiveCaptchaNotificationTags =
+            new SimpleArrayMap<>();
 
     private static final String WEARABLE_COMPANION_APP_PACKAGE = "com.google.android.wearable.app";
 
@@ -253,6 +257,46 @@ public class BugleNotifications {
                     cancelStaleGroupChildren(groupChildIds, null);
                     // We'll update the group children preference as we cancel each child,
                     // so we don't need to do it here.
+                }
+            }
+            cancelCaptchaNotification(context, conversationId, null);
+        }
+    }
+
+    /**
+     * Immediately cancels any active SMS verification-code Live Update notification for the given
+     * conversation (or all active captcha notifications when {@code conversationId} is null).
+     */
+    public static void cancelCaptchaNotification(final Context context,
+            final String conversationId, final String explicitTag) {
+        if (context == null) {
+            return;
+        }
+        final NotificationManagerCompat notificationManager =
+                NotificationManagerCompat.from(context);
+        if (!TextUtils.isEmpty(explicitTag)) {
+            notificationManager.cancel(explicitTag, PendingIntentConstants.SMS_NOTIFICATION_ID);
+        }
+        synchronized (sActiveCaptchaNotificationTags) {
+            if (TextUtils.isEmpty(conversationId)) {
+                for (int i = 0; i < sActiveCaptchaNotificationTags.size(); i++) {
+                    final String tag = sActiveCaptchaNotificationTags.valueAt(i);
+                    if (!TextUtils.isEmpty(tag)) {
+                        notificationManager.cancel(tag, PendingIntentConstants.SMS_NOTIFICATION_ID);
+                    }
+                }
+                sActiveCaptchaNotificationTags.clear();
+            } else {
+                final String trackedTag = sActiveCaptchaNotificationTags.remove(conversationId);
+                if (!TextUtils.isEmpty(trackedTag)) {
+                    notificationManager.cancel(
+                            trackedTag, PendingIntentConstants.SMS_NOTIFICATION_ID);
+                }
+                final String bundledTag = buildNotificationTag(
+                        PendingIntentConstants.SMS_NOTIFICATION_ID, conversationId, true);
+                if (!TextUtils.isEmpty(bundledTag)) {
+                    notificationManager.cancel(
+                            bundledTag, PendingIntentConstants.SMS_NOTIFICATION_ID);
                 }
             }
         }
@@ -724,44 +768,55 @@ public class BugleNotifications {
                 context.getTheme()));
 
         final WearableExtender wearableExtender = new WearableExtender();
-        setWearableGroupOptions(notifBuilder, notificationState);
 
+        String detectedCaptcha = null;
         if (notificationState instanceof MultiMessageNotificationState) {
-            if (attachmentBitmap != null) {
-                // When we've got a picture attachment, we do some switcheroo trickery. When
-                // the notification is expanded, we show the picture as a bigPicture. The small
-                // icon shows the sender's avatar. When that same notification is collapsed, the
-                // picture is shown in the location where the avatar is normally shown. The lines
-                // below make all that happen.
-
-                // Here we're taking the picture attachment and making a small, scaled, center
-                // cropped version of the picture we can stuff into the place where the avatar
-                // goes when the notification is collapsed.
-                final Bitmap smallBitmap = ImageUtils.scaleCenterCrop(attachmentBitmap, sIconWidth,
-                        sIconHeight);
-                ((NotificationCompat.BigPictureStyle) notificationState.mNotificationStyle)
-                    .bigPicture(attachmentBitmap)
-                    .bigLargeIcon(avatarBitmap);
-                notificationState.mNotificationBuilder.setLargeIcon(smallBitmap);
-            }
             final MultiMessageNotificationState multiMessageNotificationState =
-                (MultiMessageNotificationState) notificationState;
+                    (MultiMessageNotificationState) notificationState;
             final String content = multiMessageNotificationState.mContent != null
                     ? multiMessageNotificationState.mContent.toString() : null;
-            final String captcha = CaptchaUtil.getCaptcha(context, content);
-                
+            detectedCaptcha = CaptchaUtil.getCaptcha(context, content);
+            final boolean isCaptchaLiveUpdate = !TextUtils.isEmpty(detectedCaptcha);
+
+            if (!isCaptchaLiveUpdate) {
+                setWearableGroupOptions(notifBuilder, notificationState);
+                if (attachmentBitmap != null) {
+                    // When we've got a picture attachment, we do some switcheroo trickery. When
+                    // the notification is expanded, we show the picture as a bigPicture. The small
+                    // icon shows the sender's avatar. When that same notification is collapsed, the
+                    // picture is shown in the location where the avatar is normally shown. The lines
+                    // below make all that happen.
+
+                    // Here we're taking the picture attachment and making a small, scaled, center
+                    // cropped version of the picture we can stuff into the place where the avatar
+                    // goes when the notification is collapsed.
+                    final Bitmap smallBitmap = ImageUtils.scaleCenterCrop(attachmentBitmap,
+                            sIconWidth, sIconHeight);
+                    ((NotificationCompat.BigPictureStyle) notificationState.mNotificationStyle)
+                        .bigPicture(attachmentBitmap)
+                        .bigLargeIcon(avatarBitmap);
+                    notificationState.mNotificationBuilder.setLargeIcon(smallBitmap);
+                }
+            } else {
+                applyCaptchaLiveUpdate(context, notifBuilder, multiMessageNotificationState,
+                        content, detectedCaptcha);
+            }
+
             addDownloadMmsAction(notifBuilder, wearableExtender, notificationState);
-            if (!TextUtils.isEmpty(captcha)) {
-                addCopyCaptchaAction(notifBuilder, wearableExtender, notificationState, captcha);
+            if (isCaptchaLiveUpdate) {
+                addCopyCaptchaAction(notifBuilder, wearableExtender, notificationState,
+                        detectedCaptcha);
             } else {
                 addWearableVoiceReplyAction(notifBuilder, wearableExtender, notificationState);
             }
             addReadAction(notifBuilder, wearableExtender, notificationState);
+        } else {
+            setWearableGroupOptions(notifBuilder, notificationState);
         }
 
         // Apply the wearable options and build & post the notification
         notifBuilder.extend(wearableExtender);
-        doNotify(notifBuilder.build(), notificationState);
+        doNotify(notifBuilder.build(), notificationState, !TextUtils.isEmpty(detectedCaptcha));
     }
 
     private static void setWearableGroupOptions(final NotificationCompat.Builder notifBuilder,
@@ -778,6 +833,42 @@ public class BugleNotifications {
             final String sortKey = String.format(Locale.US, "%02d", order);
             notifBuilder.setGroup(groupKey).setSortKey(sortKey);
         }
+    }
+
+    /**
+     * Configures an SMS verification-code notification to satisfy Android 17 Live Updates
+     * (Promoted Ongoing Notifications) and AviumIsland compact capsule requirements.
+     */
+    private static void applyCaptchaLiveUpdate(final Context context,
+            final NotificationCompat.Builder notifBuilder,
+            final MultiMessageNotificationState state,
+            final String content,
+            final String captcha) {
+        // Ensure a non-empty title as required by Notification.hasPromotableCharacteristics().
+        if (TextUtils.isEmpty(state.mTitle)) {
+            notifBuilder.setContentTitle(context.getString(R.string.app_name));
+        }
+        // Promoted notifications accept BigTextStyle (not InboxStyle or BigPictureStyle).
+        final CharSequence bodyText = !TextUtils.isEmpty(content) ? content : captcha;
+        notifBuilder.setContentText(bodyText);
+        notifBuilder.setStyle(new NotificationCompat.BigTextStyle().bigText(bodyText));
+
+        // Standalone, non-grouped, non-colorized ongoing Live Update with 3-minute auto-timeout.
+        notifBuilder.setOngoing(true);
+        notifBuilder.setAutoCancel(true);
+        notifBuilder.setTimeoutAfter(CAPTCHA_LIVE_UPDATE_TIMEOUT_MS);
+        notifBuilder.setColorized(false);
+        notifBuilder.setGroup(null);
+        notifBuilder.setGroupSummary(false);
+
+        if (state instanceof BundledMessageNotificationState) {
+            notifBuilder.setDeleteIntent(state.getClearIntent());
+        }
+
+        final Bundle promotedExtras = new Bundle();
+        promotedExtras.putBoolean(Notification.EXTRA_REQUEST_PROMOTED_ONGOING, true);
+        promotedExtras.putString("android.shortCriticalText", captcha);
+        notifBuilder.addExtras(promotedExtras);
     }
 
     private static void addWearableVoiceReplyAction(final NotificationCompat.Builder notifBuilder,
@@ -844,10 +935,15 @@ public class BugleNotifications {
 
         final String conversationId = notificationState.mConversationIds != null
                 ? notificationState.mConversationIds.first() : null;
+        final boolean isBundledNotification =
+                (notificationState instanceof BundledMessageNotificationState);
+        final String notificationTag = buildNotificationTag(
+                notificationState.mType, conversationId, isBundledNotification);
         final Intent intent = new Intent();
         intent.setClass(context, CaptchaCodeReceiver.class);
-        intent.putExtra("chapataCode", captcha);
-        intent.putExtra("conversationId", conversationId);
+        intent.putExtra(CaptchaCodeReceiver.EXTRA_CAPTCHA_CODE, captcha);
+        intent.putExtra(CaptchaCodeReceiver.EXTRA_CONVERSATION_ID, conversationId);
+        intent.putExtra(CaptchaCodeReceiver.EXTRA_NOTIFICATION_TAG, notificationTag);
 
         int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
         int requestCode = notificationState instanceof MessageNotificationState
@@ -900,7 +996,7 @@ public class BugleNotifications {
     }
 
     private static synchronized void doNotify(final Notification notification,
-            final NotificationState notificationState) {
+            final NotificationState notificationState, final boolean isCaptchaLiveUpdate) {
         if (notification == null) {
             return;
         }
@@ -937,8 +1033,20 @@ public class BugleNotifications {
                 NotificationsUtil.CONVERSATION_GROUP_NAME);
         notificationManager.notify(notificationTag, type, notification);
 
+        if (type == PendingIntentConstants.SMS_NOTIFICATION_ID
+                && !TextUtils.isEmpty(conversationId)) {
+            synchronized (sActiveCaptchaNotificationTags) {
+                if (isCaptchaLiveUpdate) {
+                    sActiveCaptchaNotificationTags.put(conversationId, notificationTag);
+                } else {
+                    sActiveCaptchaNotificationTags.remove(conversationId);
+                }
+            }
+        }
+
         LogUtil.i(TAG, "Notifying for conversation " + conversationId + "; "
-                + "tag = " + notificationTag + ", type = " + type);
+                + "tag = " + notificationTag + ", type = " + type
+                + ", captchaLiveUpdate = " + isCaptchaLiveUpdate);
     }
 
     // This is the message string used in each line of an inboxStyle notification.
@@ -1098,6 +1206,7 @@ public class BugleNotifications {
      * we won't show a notification again for the same message.
      */
     public static void markAllMessagesAsSeen() {
+        cancelCaptchaNotification(Factory.get().getApplicationContext(), null, null);
         MarkAsSeenAction.markAllAsSeen();
         resetLastMessageDing(null);     // reset the ding timeout for all conversations
     }
@@ -1106,6 +1215,7 @@ public class BugleNotifications {
      * When we open a particular conversation, call this to mark all messages as read.
      */
     public static void markMessagesAsRead(final String conversationId) {
+        cancelCaptchaNotification(Factory.get().getApplicationContext(), conversationId, null);
         MarkAsReadAction.markAsRead(conversationId);
         resetLastMessageDing(conversationId);
     }

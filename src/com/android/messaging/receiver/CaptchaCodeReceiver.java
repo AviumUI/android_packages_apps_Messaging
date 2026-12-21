@@ -1,5 +1,6 @@
 /*
  * Copyright 2021 The exTHmUI Open Source Project
+ * Copyright (C) 2026 The AviumUI Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,10 +17,8 @@
 
 package com.android.messaging.receiver;
 
-import com.android.messaging.R;
-import com.android.messaging.datamodel.action.MarkAsReadAction;
-
 import android.content.BroadcastReceiver;
+import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
@@ -27,27 +26,45 @@ import android.os.Bundle;
 import android.text.TextUtils;
 import android.widget.Toast;
 
+import com.android.messaging.R;
+import com.android.messaging.datamodel.BugleNotifications;
+import com.android.messaging.datamodel.action.MarkAsReadAction;
+
 public class CaptchaCodeReceiver extends BroadcastReceiver {
+
+    public static final String EXTRA_CAPTCHA_CODE = "chapataCode";
+    public static final String EXTRA_CONVERSATION_ID = "conversationId";
+    public static final String EXTRA_NOTIFICATION_TAG = "notificationTag";
 
     @Override
     public void onReceive(Context context, Intent intent) {
-
         Bundle extras = intent.getExtras();
-
         if (extras == null) {
-            return; // do nothing
+            return;
         }
 
-        String chapataCode = extras.getString("chapataCode");
-
+        String chapataCode = extras.getString(EXTRA_CAPTCHA_CODE);
         if (!TextUtils.isEmpty(chapataCode)) {
-            ClipboardManager clipboardManager = (ClipboardManager)context.getSystemService(Context.CLIPBOARD_SERVICE);
-            clipboardManager.setText(chapataCode);
-            Toast.makeText(context, context.getString(R.string.captcha_has_copied_toast), Toast.LENGTH_SHORT).show();
+            ClipboardManager clipboardManager =
+                    (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (clipboardManager != null) {
+                clipboardManager.setPrimaryClip(ClipData.newPlainText("captcha", chapataCode));
+            }
+            Toast.makeText(
+                    context,
+                    context.getString(R.string.captcha_has_copied_toast),
+                    Toast.LENGTH_SHORT).show();
+
+            String conversationId = extras.getString(EXTRA_CONVERSATION_ID);
+            String notificationTag = extras.getString(EXTRA_NOTIFICATION_TAG);
+
+            // Immediately dismiss the Live Update / AviumIsland captcha notification
+            BugleNotifications.cancelCaptchaNotification(context, conversationId, notificationTag);
 
             /* Mark as read */
-            String conversationId = extras.getString("conversationId");
-            MarkAsReadAction.markAsRead(conversationId);
+            if (!TextUtils.isEmpty(conversationId)) {
+                MarkAsReadAction.markAsRead(conversationId);
+            }
         }
     }
 }
